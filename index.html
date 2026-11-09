@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>INK · 樂在其中</title>
+<style>
+:root{--bg:#14120f;--fg:#efe7d6;--mute:#9a8f80;--gold:#e9c98a;--line:#3a332b}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"PingFang TC","Noto Sans TC",system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;padding:32px 16px 48px;gap:14px;text-align:center}
+.box{background:#050505;border-radius:20px;padding:24px}
+canvas.mk{display:block;width:min(78vw,360px);height:min(78vw,360px)}
+.s{font-size:26px;letter-spacing:.1em;color:#d0503a}
+.en{display:block;color:var(--mute);font-size:.85em;margin-top:2px}
+p{max-width:420px;line-height:1.6;margin:0}
+.anc{display:flex;gap:18px;align-items:center;text-align:left;margin-top:10px;padding:18px 22px;border:1px solid var(--line);border-radius:18px}
+.ag{width:96px;height:96px;flex:none;background:var(--gold);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat;
+  filter:drop-shadow(0 0 6px var(--gold))}
+.ac{font-size:34px;margin:2px 0}
+.err{color:var(--mute);margin-top:30vh}
+</style>
+<body>
+<div id="app"></div>
+<script>
+const SITE = {"event": "INK · 樂在其中 · Act I · New York", "glyphs": {"0": {"c": "日", "zh": "太陽", "en": "sun"}, "1": {"c": "月", "zh": "月亮", "en": "moon"}, "2": {"c": "雨", "zh": "雨", "en": "rain"}, "3": {"c": "山", "zh": "山", "en": "mountain"}, "4": {"c": "水", "zh": "水", "en": "water"}, "5": {"c": "川", "zh": "河流", "en": "river"}, "6": {"c": "火", "zh": "火", "en": "fire"}, "7": {"c": "木", "zh": "樹", "en": "tree"}, "8": {"c": "林", "zh": "樹林", "en": "woods"}, "9": {"c": "禾", "zh": "稻禾", "en": "grain"}, "10": {"c": "米", "zh": "米", "en": "rice"}, "11": {"c": "竹", "zh": "竹子", "en": "bamboo"}, "12": {"c": "生", "zh": "生長", "en": "to grow"}, "13": {"c": "田", "zh": "田地", "en": "field"}, "14": {"c": "石", "zh": "石頭", "en": "stone"}, "15": {"c": "泉", "zh": "泉水", "en": "spring"}, "16": {"c": "人", "zh": "人", "en": "person"}, "17": {"c": "大", "zh": "張開手腳的人", "en": "a person standing tall"}, "18": {"c": "子", "zh": "孩子", "en": "child"}, "19": {"c": "女", "zh": "女子", "en": "woman"}, "20": {"c": "母", "zh": "母親", "en": "mother"}, "21": {"c": "身", "zh": "身體", "en": "body"}, "22": {"c": "首", "zh": "頭", "en": "head"}, "23": {"c": "目", "zh": "眼睛", "en": "eye"}, "24": {"c": "耳", "zh": "耳朵", "en": "ear"}, "25": {"c": "口", "zh": "嘴巴", "en": "mouth"}, "26": {"c": "手", "zh": "手", "en": "hand"}, "27": {"c": "又", "zh": "右手", "en": "right hand"}, "28": {"c": "止", "zh": "腳", "en": "foot"}, "29": {"c": "心", "zh": "心", "en": "heart"}, "30": {"c": "魚", "zh": "魚", "en": "fish"}, "31": {"c": "鳥", "zh": "鳥", "en": "bird"}, "32": {"c": "隹", "zh": "短尾鳥", "en": "short-tailed bird"}, "33": {"c": "馬", "zh": "馬", "en": "horse"}, "34": {"c": "牛", "zh": "牛", "en": "ox"}, "35": {"c": "羊", "zh": "羊", "en": "sheep"}, "36": {"c": "犬", "zh": "狗", "en": "dog"}, "37": {"c": "豕", "zh": "豬", "en": "pig"}, "38": {"c": "虎", "zh": "老虎", "en": "tiger"}, "39": {"c": "鹿", "zh": "鹿", "en": "deer"}, "40": {"c": "象", "zh": "大象", "en": "elephant"}, "41": {"c": "龜", "zh": "烏龜", "en": "turtle"}, "42": {"c": "龍", "zh": "龍", "en": "dragon"}, "43": {"c": "虫", "zh": "蛇、蟲", "en": "snake, insect"}, "44": {"c": "貝", "zh": "貝殼", "en": "shell"}, "45": {"c": "門", "zh": "門", "en": "gate"}, "46": {"c": "戶", "zh": "單扇門", "en": "door"}, "47": {"c": "舟", "zh": "船", "en": "boat"}, "48": {"c": "車", "zh": "車", "en": "cart"}, "49": {"c": "刀", "zh": "刀", "en": "knife"}, "50": {"c": "弓", "zh": "弓", "en": "bow"}, "51": {"c": "矢", "zh": "箭", "en": "arrow"}, "52": {"c": "网", "zh": "網", "en": "net"}, "53": {"c": "井", "zh": "井", "en": "well"}, "54": {"c": "鼎", "zh": "鼎", "en": "cauldron"}, "55": {"c": "酉", "zh": "酒罈", "en": "wine jar"}, "56": {"c": "壺", "zh": "壺", "en": "pot"}, "57": {"c": "衣", "zh": "衣服", "en": "garment"}, "58": {"c": "糸", "zh": "絲", "en": "silk thread"}, "59": {"c": "玉", "zh": "玉", "en": "jade"}, "60": {"c": "冊", "zh": "竹簡", "en": "bamboo book"}, "61": {"c": "宀", "zh": "房屋", "en": "roof"}, "62": {"c": "高", "zh": "高樓", "en": "tall building"}, "63": {"c": "京", "zh": "高丘上的建築", "en": "capital"}, "64": {"c": "行", "zh": "十字路口", "en": "crossroads"}, "65": {"c": "中", "zh": "旗幟立在中央", "en": "centre"}, "66": {"c": "工", "zh": "工具", "en": "tool"}, "67": {"c": "王", "zh": "王", "en": "king"}, "68": {"c": "樂", "zh": "快樂、音樂", "en": "joy, music"}, "69": {"c": "福", "zh": "福氣", "en": "blessing"}, "70": {"c": "壽", "zh": "長壽", "en": "long life"}, "71": {"c": "吉", "zh": "吉祥", "en": "good fortune"}, "72": {"c": "喜", "zh": "歡喜", "en": "delight"}, "73": {"c": "安", "zh": "平安", "en": "peace"}, "74": {"c": "寧", "zh": "安寧", "en": "calm"}, "75": {"c": "和", "zh": "和諧", "en": "harmony"}, "76": {"c": "永", "zh": "永遠", "en": "forever"}, "77": {"c": "光", "zh": "光", "en": "light"}, "78": {"c": "明", "zh": "光明", "en": "brightness"}, "79": {"c": "美", "zh": "美", "en": "beauty"}, "80": {"c": "善", "zh": "善", "en": "goodness"}, "81": {"c": "好", "zh": "好", "en": "good"}, "82": {"c": "家", "zh": "家", "en": "home"}, "83": {"c": "友", "zh": "朋友", "en": "friend"}, "84": {"c": "祖", "zh": "祖先", "en": "ancestor"}, "85": {"c": "天", "zh": "天", "en": "heaven"}}};
+const $ = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const app = document.getElementById('app');
+
+function fail(zh, en) {
+  app.innerHTML = `<p class="err">${zh}<span class="en">${en}</span></p>`;
+}
+
+async function inflate(b64) {
+  const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const ds = new DecompressionStream('deflate');
+  const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+// 網址 # 後面：版本~序號~顏色~古文字~是否為祝福~日期~畫（96×96 黑白，zlib，base64url）
+async function main() {
+  const parts = decodeURIComponent(location.hash.slice(1)).split('~');
+  if (parts.length < 7 || parts[0] !== '1') return fail('這張卡片的連結不完整', 'This card link is incomplete');
+  const [, serial, hex, anc, fb, day, data] = parts;
+  const N = 96, color = '#' + (/^[0-9a-f]{6}$/i.test(hex) ? hex : 'efe7d6');
+  let bits;
+  try { bits = await inflate(data); }
+  catch (e) { return fail('請更新手機的瀏覽器後再打開一次', 'Please update your phone’s browser and open this again'); }
+
+  const g = SITE.glyphs[anc];
+  const lead = fb === '1' ? ['你的畫像是一個祝福', 'Your drawing became a blessing']
+                          : ['你的畫找到的古文字', 'The ancient character your drawing found'];
+  const date = /^\d{8}$/.test(day) ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}` : '';
+  app.replaceWith($(`
+    <div class="box"><canvas class="mk" width="512" height="512"></canvas></div>
+    <div class="s">${esc(serial)}</div>
+    <p>${date}${date ? ' · ' : ''}${esc(SITE.event || '')}</p>
+    ${g ? `<div class="anc"><div class="ag" style="-webkit-mask-image:url(g/${+anc}.png);mask-image:url(g/${+anc}.png)"></div>
+      <div><p style="color:var(--mute)">${lead[0]}<span class="en">${lead[1]}</span></p>
+      <div class="ac">${esc(g.c)}</div><p>${g.zh !== g.c ? esc(g.zh) + ' · ' : ''}${esc(g.en)}</p>
+      <p style="color:var(--mute);font-size:13px">金文 · Bronze script</p></div></div>` : ''}
+    <p style="color:var(--mute);font-size:14px;margin-top:12px">謝謝你在這裡留下一筆。<span class="en">Thank you for leaving your mark.</span></p>
+  `));
+  document.title = serial + ' · INK';
+
+  // 畫：96×96 黑白 → 柔和放大 → 上色 → 發光
+  const small = document.createElement('canvas'); small.width = small.height = N;
+  const sc = small.getContext('2d'), img = sc.createImageData(N, N);
+  for (let i = 0; i < N * N; i++) {
+    const on = (bits[i >> 3] >> (7 - (i & 7))) & 1;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255; img.data[i * 4 + 3] = on ? 255 : 0;
+  }
+  sc.putImageData(img, 0, 0);
+  const cv = document.querySelector('canvas.mk'), c = cv.getContext('2d');
+  const shape = document.createElement('canvas'); shape.width = shape.height = 512;
+  const s2 = shape.getContext('2d');
+  s2.imageSmoothingEnabled = true; s2.imageSmoothingQuality = 'high';
+  const mid = document.createElement('canvas'); mid.width = mid.height = 192;   // 分兩次放大：邊緣變柔
+  const m2 = mid.getContext('2d'); m2.imageSmoothingEnabled = true; m2.imageSmoothingQuality = 'high';
+  m2.drawImage(small, 0, 0, 192, 192);
+  s2.drawImage(mid, 0, 0, 512, 512);
+  const d = s2.getImageData(0, 0, 512, 512);                  // 再收邊：鋸齒變圓滑
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = Math.max(0, Math.min(255, (d.data[i] - 90) * 3));
+  s2.putImageData(d, 0, 0);
+  s2.globalCompositeOperation = 'source-in'; s2.fillStyle = color; s2.fillRect(0, 0, 512, 512);
+  c.shadowColor = color; c.shadowBlur = 28; c.drawImage(shape, 0, 0);
+  c.shadowBlur = 10; c.drawImage(shape, 0, 0);
+}
+main();
+</script>
+</body>
+</html>
