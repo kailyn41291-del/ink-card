@@ -18,6 +18,11 @@ p{max-width:420px;line-height:1.6;margin:0}
   filter:drop-shadow(0 0 6px var(--gold))}
 .ac{font-size:34px;margin:2px 0}
 .err{color:var(--mute);margin-top:30vh}
+.who{font-size:22px}.memo{font-size:18px;white-space:pre-wrap;text-align:left}
+.save{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.save button,.save a{background:none;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:10px 18px;font:inherit;font-size:15px;text-decoration:none}
+#shot{display:none;flex-direction:column;align-items:center;gap:10px}#shot img{width:min(86vw,420px);border-radius:10px}
+#shot .hint{color:var(--gold);font-size:15px}
 </style>
 <body>
 <div id="app"></div>
@@ -39,7 +44,7 @@ async function inflate(b64) {
   return new Uint8Array(buf);
 }
 
-// 網址 # 後面：版本~序號~顏色~古文字~是否為祝福~日期~畫（96×96 黑白，zlib，base64url）
+// 網址 # 後面：版本~序號~顏色~古文字~是否為祝福~日期~畫（96×96 黑白，zlib，base64url）~記憶 token~名字和文字（12/05：{"n","t"} JSON，zlib，base64url）
 // 古文字的書體和出處：「隸書 · 杜彭年 書〈送友人〉李白」（12/04 字庫換成杜彭年的書法）
 const SCRIPT = { '篆': ['篆書', 'seal script'], '隸': ['隸書', 'clerical script'], '楷': ['楷書', 'regular script'], '行': ['行書', 'running script'],
                  '草': ['草書', 'cursive script'], '行草': ['行草', 'semi-cursive script'] };
@@ -61,15 +66,21 @@ async function main() {
   const lead = fb === '1' ? ['你的畫像是一個祝福', 'Your drawing became a blessing']
                           : ['你的畫找到的古文字', 'The ancient character your drawing found'];
   const date = /^\d{8}$/.test(day) ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}` : '';
+  let memo = {};
+  if (parts[8]) try { memo = JSON.parse(new TextDecoder().decode(await inflate(parts[8]))) || {}; } catch (e) { memo = {}; }
   app.replaceWith($(`
     <div class="box"><canvas class="mk" width="512" height="512"></canvas></div>
     <div class="s">${esc(serial)}</div>
     <p>${date}${date ? ' · ' : ''}${esc(SITE.event || '')}</p>
+    ${memo.n ? `<p class="who">${esc(memo.n)}</p>` : ''}
+    ${memo.t ? `<p class="memo">${esc(memo.t)}</p>` : ''}
     ${g ? `<div class="anc"><div class="ag" style="-webkit-mask-image:url(g/${+anc}.png);mask-image:url(g/${+anc}.png)"></div>
       <div><p style="color:var(--mute)">${lead[0]}<span class="en">${lead[1]}</span></p>
       <div class="ac">${esc(g.c)}</div><p>${g.zh !== g.c ? esc(g.zh) + ' · ' : ''}${esc(g.en)}</p>
       <p style="color:var(--mute);font-size:13px">${esc(srcLine(g))}</p></div></div>` : ''}
     <p style="color:var(--mute);font-size:14px;margin-top:12px">謝謝你在這裡留下一筆。<span class="en">Thank you for leaving your mark.</span></p>
+    <div class="save"><button id="bImg">存成圖片 · Save image</button><button id="bPdf">下載 PDF · Download PDF</button></div>
+    <div id="shot"><p class="hint">長按圖片，選「加入照片」或「儲存圖片」<span class="en">Press and hold the image, then choose “Save to Photos”</span></p><img alt=""></div>
   `));
   document.title = serial + ' · INK';
 
@@ -78,7 +89,7 @@ async function main() {
     if (!mem) return;
     const box = $(`<div style="display:flex;flex-direction:column;gap:12px;align-items:center;margin-top:8px">
       ${mem.photo ? `<img src="m/${esc(mem.photo)}" style="width:min(86vw,420px);border-radius:14px">` : ''}
-      ${mem.text ? `<p style="font-size:18px;white-space:pre-wrap">${esc(mem.text)}</p>` : ''}
+      ${mem.text && !memo.t ? `<p style="font-size:18px;white-space:pre-wrap">${esc(mem.text)}</p>` : ''}
       ${mem.audio ? `<audio controls src="m/${esc(mem.audio)}" style="width:min(86vw,420px)"></audio>` : ''}</div>`);
     document.querySelector('.s').after(box);
   }).catch(() => {});
@@ -105,6 +116,74 @@ async function main() {
   s2.globalCompositeOperation = 'source-in'; s2.fillStyle = color; s2.fillRect(0, 0, 512, 512);
   c.shadowColor = color; c.shadowBlur = 28; c.drawImage(shape, 0, 0);
   c.shadowBlur = 10; c.drawImage(shape, 0, 0);
+
+  // 12/05：存成圖片（長按存到相簿）、下載 PDF
+  const info = { serial, date, g, anc, fb: fb === '1', name: memo.n || '', text: memo.t || '', mk: cv };
+  document.getElementById('bImg').onclick = async () => {
+    const k = await cardCanvas(info), sh = document.getElementById('shot');
+    sh.querySelector('img').src = k.toDataURL('image/png'); sh.style.display = 'flex'; sh.scrollIntoView({ behavior: 'smooth' });
+  };
+  document.getElementById('bPdf').onclick = async () => {
+    const k = await cardCanvas(info), jpg = Uint8Array.from(atob(k.toDataURL('image/jpeg', 0.92).split(',')[1]), (ch) => ch.charCodeAt(0));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(pdfFromJpeg(jpg, k.width, k.height)); a.download = `${serial}.pdf`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  };
+}
+
+// 卡片圖：1200×1800，跟伺服器寄的 PDF 同一個樣子（印章、序號、日期、名字、古文字、寫下的記憶）
+const FONT = '"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+function tokens(t) { return t.match(/[\u2e80-\uffff]|[^\s\u2e80-\uffff]+\s*|\s+/g) || []; }
+function wrap(c, text, width) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const t of tokens(para)) { if (line && c.measureText(line + t).width > width) { out.push(line.trimEnd()); line = t.trimStart(); } else line += t; }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+async function cardCanvas(d) {
+  const W = 1200, H = 1800, k = document.createElement('canvas'); k.width = W; k.height = H;
+  const c = k.getContext('2d'); c.fillStyle = '#14120f'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'top';
+  const box = 560, bx = (W - box) / 2, by = 90;
+  c.fillStyle = '#050505'; c.beginPath(); c.roundRect ? c.roundRect(bx, by, box, box, 36) : c.rect(bx, by, box, box); c.fill();
+  c.drawImage(d.mk, bx + 40, by + 40, box - 80, box - 80);
+  let y = by + box + 50;
+  const line = (t, px, col) => { if (!t) return; c.font = `${px}px ${FONT}`; c.fillStyle = col; c.fillText(t, W / 2, y); y += px * 1.45; };
+  line(d.serial, 52, '#d0503a'); line([d.date, SITE.event].filter(Boolean).join(' · '), 26, '#9a8f80');
+  if (d.name) { y += 16; line(d.name, 46, '#efe7d6'); }
+  if (d.g) {
+    y += 26; c.strokeStyle = '#3a332b'; c.lineWidth = 2; c.beginPath(); c.roundRect ? c.roundRect(120, y, W - 240, 230, 28) : c.rect(120, y, W - 240, 230); c.stroke();
+    const gi = await loadImg(`g/${+d.anc}.png`);
+    if (gi) { const t = document.createElement('canvas'); t.width = t.height = 170; const tc = t.getContext('2d');
+      tc.drawImage(gi, 0, 0, 170, 170); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = '#e9c98a'; tc.fillRect(0, 0, 170, 170); c.drawImage(t, 160, y + 30); }
+    c.textAlign = 'left'; const tx = 370;
+    c.font = `24px ${FONT}`; c.fillStyle = '#9a8f80'; c.fillText(d.fb ? '你的畫像是一個祝福 · Your drawing became a blessing' : '你的畫找到的古文字 · The ancient character your drawing found', tx, y + 26, W - 120 - tx - 30);
+    c.font = `64px ${FONT}`; c.fillStyle = '#efe7d6'; c.fillText(d.g.c, tx, y + 62);
+    c.font = `26px ${FONT}`; c.fillText((d.g.zh !== d.g.c ? d.g.zh + ' · ' : '') + d.g.en, tx, y + 140, W - 120 - tx - 30);
+    c.font = `20px ${FONT}`; c.fillStyle = '#9a8f80'; c.fillText(srcLine(d.g), tx, y + 182, W - 120 - tx - 30);
+    c.textAlign = 'center'; y += 230;
+  }
+  if (d.text) { y += 50; c.textAlign = 'left'; c.font = `34px ${FONT}`; c.fillStyle = '#efe7d6';
+    for (const ln of wrap(c, d.text, W - 260).slice(0, 14)) { c.fillText(ln, 130, y); y += 50; } }
+  c.textAlign = 'left'; c.font = `28px ${FONT}`; c.fillStyle = '#efe7d6'; c.fillText('謝謝你在這裡留下一筆。 Thank you for leaving your mark.', 130, H - 200, W - 260);
+  return k;
+}
+// 一頁的 PDF：整張卡片當 JPEG 圖貼滿（6×9 吋）
+function pdfFromJpeg(jpg, w, h) {
+  const enc = new TextEncoder(), parts = [], offs = []; let n = 0;
+  const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); n += b.length; };
+  const PW = 432, PH = Math.round(432 * h / w), body = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+  put('%PDF-1.4\n');
+  offs[1] = n; put('1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n');
+  offs[2] = n; put('2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n');
+  offs[3] = n; put(`3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW} ${PH}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>endobj\n`);
+  offs[4] = n; put(`4 0 obj<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>stream\n`); put(jpg); put('\nendstream endobj\n');
+  offs[5] = n; put(`5 0 obj<</Length ${body.length}>>stream\n${body}\nendstream endobj\n`);
+  const x = n; put('xref\n0 6\n0000000000 65535 f \n' + offs.slice(1).map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
 }
 main();
 </script>
